@@ -75,6 +75,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     },
     salesQuotations: {
       getAll: (companyId: number, filters?: any) => ipcRenderer.invoke('db:salesQuotations:getAll', companyId, filters),
+      getQuotationsByItem: (companyId: number, filters?: any) => ipcRenderer.invoke('db:salesQuotations:getQuotationsByItem', companyId, filters),
       getById: (id: number) => ipcRenderer.invoke('db:salesQuotations:getById', id),
       getNextNumber: (companyId: number, fiscalYear?: number | string) => ipcRenderer.invoke('db:salesQuotations:getNextNumber', companyId, fiscalYear),
       create: (quotation: any) => ipcRenderer.invoke('db:salesQuotations:create', quotation),

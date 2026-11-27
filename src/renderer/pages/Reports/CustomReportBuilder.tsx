@@ -47,25 +47,25 @@ const MODULES: Array<{ key: ModuleKey; label: string; color: string }> = [
 
 const FIELDS_BY_MODULE: Record<ModuleKey, FieldDef[]> = {
   sales: [
-    { key: '__type', label: 'Doc Type', type: 'enum', filterable: true, columnVisibleByDefault: true },
-    { key: 'number', label: 'Invoice No', type: 'string', filterable: true, columnVisibleByDefault: true },
-    { key: 'date', label: 'Date', type: 'date', filterable: true, columnVisibleByDefault: true },
+    { key: '__type', label: 'Doc Type', type: 'enum', filterable: true, columnVisibleByDefault: false },
+    { key: 'number', label: 'Invoice No', type: 'string', filterable: true, columnVisibleByDefault: false },
+    { key: 'date', label: 'Date', type: 'date', filterable: true, columnVisibleByDefault: false },
     { key: 'customer', label: 'Customer', type: 'string', filterable: true, columnVisibleByDefault: true },
     { key: 'customer_ntn', label: 'NTN', type: 'string', filterable: true, columnVisibleByDefault: false },
     { key: 'customer_gst', label: 'GST #', type: 'string', filterable: true, columnVisibleByDefault: false },
     { key: 'salesperson_name', label: 'Sales Person', type: 'string', filterable: true, columnVisibleByDefault: false },
     { key: 'po_number', label: 'PO #', type: 'string', filterable: true, columnVisibleByDefault: true },
-    { key: 'item_name', label: 'Item Name', type: 'string', filterable: true, columnVisibleByDefault: false },
-    { key: 'hs_code', label: 'HS Code', type: 'string', filterable: true, columnVisibleByDefault: false },
-    { key: 'brand', label: 'Brand', type: 'string', filterable: true, columnVisibleByDefault: false },
-    { key: 'quantity', label: 'Qty', type: 'number', filterable: true, columnVisibleByDefault: false },
+    { key: 'item_name', label: 'Item Name', type: 'string', filterable: true, columnVisibleByDefault: true },
+    { key: 'hs_code', label: 'HS Code', type: 'string', filterable: true, columnVisibleByDefault: true },
+    { key: 'brand', label: 'Brand', type: 'string', filterable: true, columnVisibleByDefault: true },
+    { key: 'quantity', label: 'Qty', type: 'number', filterable: true, columnVisibleByDefault: true },
     { key: 'unit_price', label: 'Unit Price', type: 'number', filterable: true, columnVisibleByDefault: false },
     { key: 'gross_amount', label: 'Gross Amount', type: 'number', filterable: true, columnVisibleByDefault: false },
     { key: 'gst_rate', label: 'GST %', type: 'number', filterable: true, columnVisibleByDefault: false },
     { key: 'gst_amount', label: 'GST (18%)', type: 'number', filterable: true, columnVisibleByDefault: false },
     { key: 'total', label: 'Total Amount', type: 'number', filterable: true, columnVisibleByDefault: true },
     { key: 'balance', label: 'Balance', type: 'number', filterable: true, columnVisibleByDefault: false },
-    { key: 'status', label: 'Status', type: 'enum', filterable: true, columnVisibleByDefault: true },
+    { key: 'status', label: 'Status', type: 'enum', filterable: true, columnVisibleByDefault: false },
   ],
   purchases: [
     { key: 'number', label: 'Invoice #', type: 'string', filterable: true, columnVisibleByDefault: true },
@@ -233,51 +233,128 @@ const CustomReportBuilder: React.FC = () => {
             status: r.status,
             raw: r,
           }));
+        } else if (dataFocus === 'quotations') {
+          const res = await db.salesQuotations.getQuotationsByItem(currentCompany.id);
+          const quotationItems = (res?.success ? res.data : (Array.isArray(res) ? res : [])) || [];
+          rows = quotationItems.map((r: any) => ({ 
+            ...r, 
+            id: r.line_id || r.id,
+            __module: 'sales', 
+            __type: 'Quotation', 
+            number: r.quotation_number,
+            date: r.quotation_date,
+            customer: r.customer_name,
+            customer_ntn: r.customer_ntn,
+            customer_gst: r.customer_gst,
+            salesperson_name: r.salesperson_name,
+            po_number: r.po_number,
+            item_name: r.item_name,
+            hs_code: r.hs_code,
+            description: r.description,
+            brand: r.brand,
+            quantity: r.quantity,
+            unit_price: r.unit_price,
+            gross_amount: r.gross_amount ?? (Number(r.quantity || 0) * Number(r.unit_price || 0)),
+            gst_rate: r.gst_rate,
+            gst_amount: r.gst_amount,
+            total: r.line_total ?? (Number(r.quantity || 0) * Number(r.unit_price || 0)),
+            status: r.status,
+            raw: r,
+          }));
         } else {
-          if (dataFocus === 'all' || dataFocus === 'invoices') {
-            // Use the detailed sales‑by‑item query so that each invoice row contains `item_name` and other item‑level fields.
-            const res = await db.salesInvoices.getSalesByItem(currentCompany.id);
-            invoices = (res?.success ? res.data : (Array.isArray(res) ? res : [])) || [];
-          }
-          if (dataFocus === 'all' || dataFocus === 'quotations') {
-            const res = await db.salesQuotations.getAll(currentCompany.id);
-            quotations = (res?.success ? res.data : (Array.isArray(res) ? res : [])) || [];
-          }
-          if (dataFocus === 'all' || dataFocus === 'challans') {
-            const res = await db.deliveryChallans.getAll(currentCompany.id);
-            challans = (res?.success ? res.data : (Array.isArray(res) ? res : [])) || [];
-          }
-          
-          // Merge the three result sets, keeping **all** fields that exist on the raw rows.
-          // This includes `item_name`, `hs_code`, `brand`, etc., because the DB methods
-          // already return those columns.
-          const merged = [
+          // 'all' sales: fetch item-level details for Invoices, Quotations, and Challans
+          const [invRes, quoRes, chalRes] = await Promise.all([
+            db.salesInvoices.getSalesByItem(currentCompany.id),
+            db.salesQuotations.getQuotationsByItem(currentCompany.id),
+            db.deliveryChallans.getChallansByItem(currentCompany.id),
+          ]);
+
+          const rawInvoices = (invRes?.success ? invRes.data : (Array.isArray(invRes) ? invRes : [])) || [];
+          const rawQuotations = (quoRes?.success ? quoRes.data : (Array.isArray(quoRes) ? quoRes : [])) || [];
+          const rawChallans = (chalRes?.success ? chalRes.data : (Array.isArray(chalRes) ? chalRes : [])) || [];
+
+          invoices = rawInvoices.map((r: any) => ({
+            ...r,
+            id: `inv-${r.line_id || r.id}`,
+            __module: 'sales' as const,
+            __type: 'Invoice',
+            number: r.invoice_number,
+            date: r.invoice_date,
+            customer: r.customer_name,
+            customer_ntn: r.customer_ntn,
+            customer_gst: r.customer_gst,
+            salesperson_name: r.salesperson_name,
+            po_number: r.po_number,
+            item_name: r.item_name,
+            hs_code: r.hs_code,
+            description: r.description,
+            brand: r.brand,
+            quantity: r.quantity,
+            unit_price: r.unit_price,
+            gross_amount: r.gross_amount ?? (Number(r.quantity || 0) * Number(r.unit_price || 0)),
+            gst_rate: r.gst_rate,
+            gst_amount: r.gst_amount,
+            total: r.line_total ?? (Number(r.quantity || 0) * Number(r.unit_price || 0)),
+            balance: r.balance,
+            status: r.status,
+            raw: r,
+          }));
+
+          quotations = rawQuotations.map((r: any) => ({
+            ...r,
+            id: `quo-${r.line_id || r.id}`,
+            __module: 'sales' as const,
+            __type: 'Quotation',
+            number: r.quotation_number,
+            date: r.quotation_date,
+            customer: r.customer_name,
+            customer_ntn: r.customer_ntn,
+            customer_gst: r.customer_gst,
+            salesperson_name: r.salesperson_name,
+            po_number: r.po_number,
+            item_name: r.item_name,
+            hs_code: r.hs_code,
+            description: r.description,
+            brand: r.brand,
+            quantity: r.quantity,
+            unit_price: r.unit_price,
+            gross_amount: r.gross_amount ?? (Number(r.quantity || 0) * Number(r.unit_price || 0)),
+            gst_rate: r.gst_rate,
+            gst_amount: r.gst_amount,
+            total: r.line_total ?? (Number(r.quantity || 0) * Number(r.unit_price || 0)),
+            status: r.status,
+            raw: r,
+          }));
+
+          challans = rawChallans.map((r: any) => ({
+            ...r,
+            id: `dc-${r.line_id || r.id}`,
+            __module: 'sales' as const,
+            __type: 'Challan',
+            number: r.challan_number,
+            date: r.challan_date,
+            customer: r.customer_name,
+            customer_ntn: r.customer_ntn,
+            customer_gst: r.customer_gst,
+            salesperson_name: r.salesperson_name,
+            po_number: r.po_number,
+            item_name: r.item_name,
+            hs_code: r.hs_code,
+            description: r.description,
+            brand: r.brand,
+            quantity: r.quantity,
+            unit_price: r.unit_price,
+            gross_amount: r.gross_amount ?? (Number(r.quantity || 0) * Number(r.unit_price || 0)),
+            total: Number(r.quantity || 0) * Number(r.unit_price || 0),
+            status: r.status,
+            raw: r,
+          }));
+
+          rows = [
             ...invoices,
             ...quotations,
             ...challans,
           ];
-
-          rows = merged.map((r: any) => ({
-            // Preserve generic identifiers
-            id: r.id,
-            __module: 'sales',
-            __type: r.__type || (r.invoice_number ? 'Invoice' : r.quotation_number ? 'Quotation' : 'Challan'),
-
-            // Core fields used by the UI
-            number: r.invoice_number ?? r.quotation_number ?? r.challan_number,
-            date: r.invoice_date ?? r.quotation_date ?? r.challan_date,
-            customer: r.customer_name,
-            total: r.total_amount ?? 0,
-            status: r.status,
-            balance: r.balance,
-
-            // **Additional fields** – these will now be available to the table
-            item_name: r.item_name,
-            hs_code: r.hs_code,
-            brand: r.brand,
-            // keep any other columns that were fetched (e.g., GST, quantity, price …)
-            ...r,
-          }));
         }
       } else if (moduleKey === 'purchases') {
         const res = await db.purchaseInvoices.getAll(currentCompany.id);
@@ -430,7 +507,8 @@ const CustomReportBuilder: React.FC = () => {
               const num = Number(val);
               return isNaN(num) ? val || '-' : num.toLocaleString(undefined, { minimumFractionDigits: 2 });
             }
-            return val !== null && val !== undefined && val !== '' ? val : '-';
+            const cleanVal = typeof val === 'string' ? val.trim() : val;
+            return cleanVal !== null && cleanVal !== undefined && cleanVal !== '' && cleanVal !== '.' ? cleanVal : '-';
           }
         };
       });

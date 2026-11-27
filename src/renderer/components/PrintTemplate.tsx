@@ -445,15 +445,32 @@ const PrintTemplate: React.FC<PrintTemplateProps> = ({ type, data, company, onLe
                     }
 
                     if (type === 'quotation') {
+                        const isGstQuotation = Boolean(company?.is_gst_enabled || (Number(data.tax_amount) > 0));
+                        const subtotalAmount = data.subtotal != null 
+                            ? Number(data.subtotal) 
+                            : (data.items || []).reduce((sum: number, it: any) => sum + ((Number(it.quantity) || 0) * (Number(it.unit_price) || 0)), 0);
+                        const taxAmount = Number(data.tax_amount) > 0 
+                            ? Number(data.tax_amount) 
+                            : (isGstQuotation ? Math.round(subtotalAmount * 0.18 * 100) / 100 : 0);
+                        const grandTotal = isGstQuotation 
+                            ? (Number(data.total_amount) > subtotalAmount ? Number(data.total_amount) : Math.round((subtotalAmount + taxAmount) * 100) / 100)
+                            : (Number(data.total_amount) || subtotalAmount);
+
                         return (
                             <>
                                 <Table.Summary.Row style={{ background: '#fafafa' }}>
                                     <Table.Summary.Cell index={0} colSpan={6} align="right">Subtotal:</Table.Summary.Cell>
-                                    <Table.Summary.Cell index={1} align="right">{data.subtotal?.toLocaleString()}</Table.Summary.Cell>
+                                    <Table.Summary.Cell index={1} align="right">{subtotalAmount?.toLocaleString()}</Table.Summary.Cell>
                                 </Table.Summary.Row>
+                                {isGstQuotation && (
+                                    <Table.Summary.Row style={{ fontWeight: 'bold', background: '#fafafa' }}>
+                                        <Table.Summary.Cell index={0} colSpan={6} align="right">GST 18%:</Table.Summary.Cell>
+                                        <Table.Summary.Cell index={1} align="right">{taxAmount?.toLocaleString()}</Table.Summary.Cell>
+                                    </Table.Summary.Row>
+                                )}
                                 <Table.Summary.Row style={{ fontWeight: 'bold', background: '#fafafa' }}>
-                                    <Table.Summary.Cell index={0} colSpan={6} align="right">Grand Total ({company.currency}):</Table.Summary.Cell>
-                                    <Table.Summary.Cell index={1} align="right">{data.total_amount?.toLocaleString()}</Table.Summary.Cell>
+                                    <Table.Summary.Cell index={0} colSpan={6} align="right">Grand Total ({company.currency || 'PKR'}):</Table.Summary.Cell>
+                                    <Table.Summary.Cell index={1} align="right">{grandTotal?.toLocaleString()}</Table.Summary.Cell>
                                 </Table.Summary.Row>
                             </>
                         );
@@ -518,16 +535,16 @@ const PrintTemplate: React.FC<PrintTemplateProps> = ({ type, data, company, onLe
                 </div>
             )}
             {type === 'quotation' && (
-                <div style={{ marginTop: '20px' }}>
+                <div style={{ marginTop: '8px' }}>
                     {data.terms_and_conditions != null && String(data.terms_and_conditions).trim() !== '' && (() => {
                         let terms: string[] = [];
                         try { const arr = JSON.parse(data.terms_and_conditions); terms = Array.isArray(arr) ? arr : []; } catch { terms = [String(data.terms_and_conditions)]; }
                         terms = terms.filter((t: string) => t?.trim());
                         if (!terms.length) return null;
                         return (
-                            <div className="bill-terms">
+                            <div className="bill-terms quotation-terms">
                                 <p className="bill-terms-heading"><span style={{ borderBottom: '1px solid black' }}>Terms &amp; Conditions:</span></p>
-                                <ul style={{ margin: '4px 0 0 18px', padding: 0, fontSize: '11pt', listStyleType: 'disc' }}>
+                                <ul style={{ margin: '2px 0 0 16px', padding: 0, fontSize: '10pt', lineHeight: 1.35, listStyleType: 'disc' }}>
                                     {terms.map((t: string, i: number) => {
                                         const isBold = t.startsWith('**') && t.endsWith('**');
                                         const text = isBold ? t.slice(2, -2) : t;
@@ -537,16 +554,16 @@ const PrintTemplate: React.FC<PrintTemplateProps> = ({ type, data, company, onLe
                             </div>
                         );
                     })()}
-                    <div className="quotation-personalized-footer" style={{ marginTop: '20px', fontSize: '12px' }}>
-                        <p style={{ margin: '0 0 4px 0' }}>Thanks,</p>
-                        <p style={{ margin: '0 0 4px 0' }}>Best Regards,</p>
+                    <div className="quotation-personalized-footer" style={{ marginTop: '8px', fontSize: '11px', lineHeight: 1.3 }}>
+                        <p style={{ margin: '0 0 3px 0' }}>Thanks,</p>
+                        <p style={{ margin: '0 0 3px 0' }}>Best Regards,</p>
                         <p style={{ margin: 0 }}><strong>{data.customer_salesperson_name || data.person_name || 'Sales Department'}</strong></p>
                         <p style={{ margin: 0 }}>{company.name}</p>
                         {company.phone && <p style={{ margin: 0 }}>{company.phone}</p>}
                     </div>
 
                     {!showLetterhead && (
-                        <div className="dc-footer" style={{ marginTop: 40, paddingBottom: 20 }}>
+                        <div className="dc-footer" style={{ marginTop: 24, paddingBottom: 16 }}>
                             <div className="dc-stamp-box">
                                 <div className="dc-stamp-line" />
                                 <p>Stamp/Signature</p>
@@ -585,22 +602,26 @@ const PrintTemplate: React.FC<PrintTemplateProps> = ({ type, data, company, onLe
             )}
 
             {showLetterhead && (
-                <p style={{ marginTop: 12, textAlign: 'center', fontSize: '8pt', color: '#888', fontStyle: 'italic' }}>
+                <p style={{ marginTop: 6, textAlign: 'center', fontSize: '8pt', color: '#888', fontStyle: 'italic' }}>
                     This is a computer-generated {type} and is valid without a physical signature.
                 </p>
             )}
         </>
     );
 
+    const isQuotation = type === 'quotation';
+
     const tableSection = tableScale ? (
         <div className="print-table-scale-wrapper" style={{ zoom: scale }}>
             {tableBlock}
             {totalsBlock}
+            {isQuotation && contentBelowTable}
         </div>
     ) : (
         <>
             {tableBlock}
             {totalsBlock}
+            {isQuotation && contentBelowTable}
         </>
     );
 
@@ -608,7 +629,7 @@ const PrintTemplate: React.FC<PrintTemplateProps> = ({ type, data, company, onLe
         <>
             {contentAboveTable}
             {tableSection}
-            {contentBelowTable}
+            {!isQuotation && contentBelowTable}
         </>
     );
 

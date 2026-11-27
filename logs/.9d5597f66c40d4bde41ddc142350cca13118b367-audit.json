@@ -6,9 +6,19 @@
     "auditLog": "C:\\Users\\HP\\Desktop\\ERP\\logs\\.9d5597f66c40d4bde41ddc142350cca13118b367-audit.json",
     "files": [
         {
-            "date": 1790608852219,
-            "name": "C:\\Users\\HP\\Desktop\\ERP\\logs\\application-2026-09-28.log",
-            "hash": "f2b65105f2cd87ba69b2e712d2c8baa64884d116ec34d45ceef7aff523c2409e"
+            "date": 1793299223705,
+            "name": "C:\\Users\\HP\\Desktop\\ERP\\logs\\application-2026-10-29.log",
+            "hash": "347754c5b8bdf43def06e35494a42166529314a11e50f493dd64cd58470d60b9"
+        },
+        {
+            "date": 1795618853872,
+            "name": "C:\\Users\\HP\\Desktop\\ERP\\logs\\application-2026-11-25.log",
+            "hash": "8edbdd5dc87e30a55aa63991fe14cb0c40ac5f7440a34214daa8502547836bba"
+        },
+        {
+            "date": 1795790488426,
+            "name": "C:\\Users\\HP\\Desktop\\ERP\\logs\\application-2026-11-27.log",
+            "hash": "e99d79d5f6608445a15e0cd96734713fd5f7104c5fed8aa3588d546368c5724b"
         }
     ],
     "hashType": "sha256"

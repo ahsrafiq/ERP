@@ -679,6 +679,19 @@
     break-inside: avoid;
 }
 
+.quotation-terms {
+    margin: 6px 0 !important;
+}
+
+.quotation-terms .bill-terms-heading {
+    margin: 0 0 2px 0;
+    font-size: 10.5pt;
+}
+
+.quotation-terms ul li {
+    margin-bottom: 2px;
+}
+
 .bill-terms-heading {
     font-weight: 700;
     margin: 0 0 4px 0;
@@ -976,7 +989,7 @@ body.capturing-pdf #print-container {
     top: 0 !important;
     width: 210mm !important;
     height: auto !important;
-    min-height: 297mm !important;
+    min-height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
     background: white !important;
@@ -984,9 +997,8 @@ body.capturing-pdf #print-container {
     z-index: 99999 !important;
 }
 
-/* Ensure full A4 so letterhead footer stays at extreme bottom in PDF capture */
 body.capturing-pdf #print-container .print-template {
-    min-height: 297mm !important;
+    min-height: 0 !important;
     height: auto !important;
 }
 body.capturing-pdf .items-table tr {

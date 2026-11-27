@@ -967,6 +967,10 @@ ipcMain.handle('db:salesQuotations:getAll', async (event, companyId: number, fil
   return dbBridge.salesQuotations.getAll(companyId, filters);
 });
 
+ipcMain.handle('db:salesQuotations:getQuotationsByItem', async (event, companyId: number, filters?: any) => {
+  return dbBridge.salesQuotations.getQuotationsByItem(companyId, filters);
+});
+
 ipcMain.handle('db:salesQuotations:getById', async (event, id: number) => {
   return dbBridge.salesQuotations.getById(id);
 });

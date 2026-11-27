@@ -563,17 +563,29 @@ const SalesQuotations: React.FC = () => {
 
             delete quotationData.payment_terms;
 
+            const isGstCompany = Boolean(currentCompany?.is_gst_enabled);
             let subtotal = 0;
+            let totalTaxAmount = 0;
             quotationData.items?.forEach((item: any) => {
-                const lineTotal = (Number(item.quantity) || 0) * (Number(item.unit_price) || 0);
-                item.tax_rate = 0;
-                item.tax_amount = 0;
-                item.line_total = lineTotal;
-                subtotal += lineTotal;
+                const qty = Number(item.quantity) || 0;
+                const unitPrice = Number(item.unit_price) || 0;
+                const lineSubtotal = qty * unitPrice;
+                const taxRate = isGstCompany ? 18 : 0;
+                const itemTax = Math.round(lineSubtotal * (taxRate / 100) * 100) / 100;
+                
+                item.tax_rate = taxRate;
+                item.tax_amount = itemTax;
+                item.line_total = lineSubtotal + itemTax;
+                
+                subtotal += lineSubtotal;
+                totalTaxAmount += itemTax;
             });
+            subtotal = Math.round(subtotal * 100) / 100;
+            totalTaxAmount = Math.round(totalTaxAmount * 100) / 100;
+            
             quotationData.subtotal = subtotal;
-            quotationData.tax_amount = 0;
-            quotationData.total_amount = subtotal;
+            quotationData.tax_amount = totalTaxAmount;
+            quotationData.total_amount = Math.round((subtotal + totalTaxAmount) * 100) / 100;
 
             if (editingQuotation) {
                 const result = await (window as any).electronAPI.db.salesQuotations.update(editingQuotation.id, quotationData);
