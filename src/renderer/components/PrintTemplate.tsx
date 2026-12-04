@@ -267,7 +267,7 @@ const PrintTemplate: React.FC<PrintTemplateProps> = ({ type, data, company, onLe
     if (type !== 'challan' && !isInvoice && !isBill) {
         columns.push(
             { title: 'Unit Price', dataIndex: 'unit_price', key: 'unit_price', width: 90, align: 'right' as const, render: (price: number) => <span>{price?.toLocaleString()}</span> },
-            { title: 'Total', dataIndex: 'line_total', key: 'line_total', width: 110, align: 'right' as const, render: (total: number) => <span>{total?.toLocaleString()}</span> }
+            { title: 'Total', key: 'line_total', width: 110, align: 'right' as const, render: (_: any, row: any) => <span>{((Number(row.quantity) || 0) * (Number(row.unit_price) || 0)).toLocaleString()}</span> }
         );
     }
     if (type !== 'challan') {

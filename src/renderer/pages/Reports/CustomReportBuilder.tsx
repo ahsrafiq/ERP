@@ -236,31 +236,46 @@ const CustomReportBuilder: React.FC = () => {
         } else if (dataFocus === 'quotations') {
           const res = await db.salesQuotations.getQuotationsByItem(currentCompany.id);
           const quotationItems = (res?.success ? res.data : (Array.isArray(res) ? res : [])) || [];
-          rows = quotationItems.map((r: any) => ({ 
-            ...r, 
-            id: r.line_id || r.id,
-            __module: 'sales', 
-            __type: 'Quotation', 
-            number: r.quotation_number,
-            date: r.quotation_date,
-            customer: r.customer_name,
-            customer_ntn: r.customer_ntn,
-            customer_gst: r.customer_gst,
-            salesperson_name: r.salesperson_name,
-            po_number: r.po_number,
-            item_name: r.item_name,
-            hs_code: r.hs_code,
-            description: r.description,
-            brand: r.brand,
-            quantity: r.quantity,
-            unit_price: r.unit_price,
-            gross_amount: r.gross_amount ?? (Number(r.quantity || 0) * Number(r.unit_price || 0)),
-            gst_rate: r.gst_rate,
-            gst_amount: r.gst_amount,
-            total: r.line_total ?? (Number(r.quantity || 0) * Number(r.unit_price || 0)),
-            status: r.status,
-            raw: r,
-          }));
+          const isCompanyGst = Boolean(currentCompany?.is_gst_enabled);
+          rows = quotationItems.map((r: any) => {
+            const qty = Number(r.quantity || 0);
+            const up = Number(r.unit_price || 0);
+            const grossAmount = Number(r.gross_amount ?? (qty * up));
+            const hasSavedGst = Number(r.gst_amount) > 0 || Number(r.gst_rate) > 0;
+            const gstRate = hasSavedGst ? Number(r.gst_rate || 0) : (isCompanyGst ? 18 : 0);
+            const gstAmount = hasSavedGst
+              ? Number(r.gst_amount || 0)
+              : (isCompanyGst ? Math.round(grossAmount * 0.18 * 100) / 100 : 0);
+            const total = hasSavedGst
+              ? Number(r.line_total ?? (grossAmount + gstAmount))
+              : Math.round((grossAmount + gstAmount) * 100) / 100;
+
+            return {
+              ...r,
+              id: r.line_id || r.id,
+              __module: 'sales',
+              __type: 'Quotation',
+              number: r.quotation_number,
+              date: r.quotation_date,
+              customer: r.customer_name,
+              customer_ntn: r.customer_ntn,
+              customer_gst: r.customer_gst,
+              salesperson_name: r.salesperson_name,
+              po_number: r.po_number,
+              item_name: r.item_name,
+              hs_code: r.hs_code,
+              description: r.description,
+              brand: r.brand,
+              quantity: r.quantity,
+              unit_price: r.unit_price,
+              gross_amount: grossAmount,
+              gst_rate: gstRate,
+              gst_amount: gstAmount,
+              total,
+              status: r.status,
+              raw: r,
+            };
+          });
         } else {
           // 'all' sales: fetch item-level details for Invoices, Quotations, and Challans
           const [invRes, quoRes, chalRes] = await Promise.all([
@@ -300,31 +315,46 @@ const CustomReportBuilder: React.FC = () => {
             raw: r,
           }));
 
-          quotations = rawQuotations.map((r: any) => ({
-            ...r,
-            id: `quo-${r.line_id || r.id}`,
-            __module: 'sales' as const,
-            __type: 'Quotation',
-            number: r.quotation_number,
-            date: r.quotation_date,
-            customer: r.customer_name,
-            customer_ntn: r.customer_ntn,
-            customer_gst: r.customer_gst,
-            salesperson_name: r.salesperson_name,
-            po_number: r.po_number,
-            item_name: r.item_name,
-            hs_code: r.hs_code,
-            description: r.description,
-            brand: r.brand,
-            quantity: r.quantity,
-            unit_price: r.unit_price,
-            gross_amount: r.gross_amount ?? (Number(r.quantity || 0) * Number(r.unit_price || 0)),
-            gst_rate: r.gst_rate,
-            gst_amount: r.gst_amount,
-            total: r.line_total ?? (Number(r.quantity || 0) * Number(r.unit_price || 0)),
-            status: r.status,
-            raw: r,
-          }));
+          const isCompanyGst = Boolean(currentCompany?.is_gst_enabled);
+          quotations = rawQuotations.map((r: any) => {
+            const qty = Number(r.quantity || 0);
+            const up = Number(r.unit_price || 0);
+            const grossAmount = Number(r.gross_amount ?? (qty * up));
+            const hasSavedGst = Number(r.gst_amount) > 0 || Number(r.gst_rate) > 0;
+            const gstRate = hasSavedGst ? Number(r.gst_rate || 0) : (isCompanyGst ? 18 : 0);
+            const gstAmount = hasSavedGst
+              ? Number(r.gst_amount || 0)
+              : (isCompanyGst ? Math.round(grossAmount * 0.18 * 100) / 100 : 0);
+            const total = hasSavedGst
+              ? Number(r.line_total ?? (grossAmount + gstAmount))
+              : Math.round((grossAmount + gstAmount) * 100) / 100;
+
+            return {
+              ...r,
+              id: `quo-${r.line_id || r.id}`,
+              __module: 'sales' as const,
+              __type: 'Quotation',
+              number: r.quotation_number,
+              date: r.quotation_date,
+              customer: r.customer_name,
+              customer_ntn: r.customer_ntn,
+              customer_gst: r.customer_gst,
+              salesperson_name: r.salesperson_name,
+              po_number: r.po_number,
+              item_name: r.item_name,
+              hs_code: r.hs_code,
+              description: r.description,
+              brand: r.brand,
+              quantity: r.quantity,
+              unit_price: r.unit_price,
+              gross_amount: grossAmount,
+              gst_rate: gstRate,
+              gst_amount: gstAmount,
+              total,
+              status: r.status,
+              raw: r,
+            };
+          });
 
           challans = rawChallans.map((r: any) => ({
             ...r,
@@ -377,6 +407,7 @@ const CustomReportBuilder: React.FC = () => {
           id: r.id,
           __module: 'inventory', 
           __type: 'Item', 
+          item_type: r.type || 'product',
           code: r.item_code,
           name: r.name,
           brand: r.brand_name, 
@@ -385,6 +416,10 @@ const CustomReportBuilder: React.FC = () => {
           sell_price: r.selling_price,
           purchase_price: r.purchase_price
         }));
+
+        if (dataFocus !== 'all') {
+          rows = rows.filter((r: any) => r.item_type === dataFocus);
+        }
       } else if (moduleKey === 'payments') {
         const res = await db.payments.getAll(currentCompany.id);
         const data = (res?.success ? res.data : res) || [];
@@ -469,9 +504,10 @@ const CustomReportBuilder: React.FC = () => {
       if (!groups[key]) {
         groups[key] = { ...row };
       } else {
-        // Accumulate numeric fields
+        // Accumulate only additive numeric fields (exclude rates, unit prices, and document-level balances)
+        const nonAdditiveKeys = new Set(['unit_price', 'gst_rate', 'purchase_price', 'sell_price', 'balance']);
         fields.forEach(f => {
-          if (f.type === 'number') {
+          if (f.type === 'number' && !nonAdditiveKeys.has(f.key)) {
             groups[key][f.key] = (Number(groups[key][f.key]) || 0) + (Number(row[f.key]) || 0);
           }
         });

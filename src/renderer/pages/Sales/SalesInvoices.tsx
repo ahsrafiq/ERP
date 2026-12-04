@@ -692,7 +692,25 @@ const actualPrint = () => {
     });
 
     // Add footer
+    const subtotalAmount = printData.subtotal != null
+        ? Number(printData.subtotal)
+        : (printData.items || []).reduce((sum: number, it: any) => sum + ((Number(it.quantity) || 0) * (Number(it.unit_price) || 0)), 0);
+    const isGstInvoice = Boolean(company?.is_gst_enabled || Number(printData.gst_total) > 0);
+    const gstTotal = Number(printData.gst_total) || 0;
+
     wsData.push([]);
+    if (isGstInvoice) {
+        wsData.push([
+            '', '', '', '', '',
+            { v: 'Subtotal:', s: footerStyle },
+            { v: subtotalAmount, s: { ...footerStyle, alignment: { horizontal: "right" } } }
+        ]);
+        wsData.push([
+            '', '', '', '', '',
+            { v: 'Sales Tax:', s: footerStyle },
+            { v: gstTotal, s: { ...footerStyle, alignment: { horizontal: "right" } } }
+        ]);
+    }
     wsData.push([
         '', '', '', '', '', 
         { v: 'Total Amount:', s: footerStyle }, 

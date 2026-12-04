@@ -396,6 +396,7 @@ const SalesQuotations: React.FC = () => {
             const plainQuotationId = JSON.parse(JSON.stringify(dcSourceQuotation.id));
             const plainUserId = user?.id ? JSON.parse(JSON.stringify(user.id)) : undefined;
             const plainItems = JSON.parse(JSON.stringify(selectedItems.map((it: any) => ({
+                id: it.id,
                 item_id: it.item_id,
                 quantity: it.quantity,
                 description: it.description,
@@ -783,11 +784,34 @@ const SalesQuotations: React.FC = () => {
         });
 
         // Add footer
+        const subtotalAmount = printData.subtotal != null
+            ? Number(printData.subtotal)
+            : (printData.items || []).reduce((sum: number, it: any) => sum + ((Number(it.quantity) || 0) * (Number(it.unit_price) || 0)), 0);
+        const isGstQuotation = Boolean(company?.is_gst_enabled || Number(printData.tax_amount) > 0);
+        const taxAmount = Number(printData.tax_amount) > 0
+            ? Number(printData.tax_amount)
+            : (isGstQuotation ? Math.round(subtotalAmount * 0.18 * 100) / 100 : 0);
+        const grandTotal = isGstQuotation
+            ? (Number(printData.total_amount) > subtotalAmount ? Number(printData.total_amount) : Math.round((subtotalAmount + taxAmount) * 100) / 100)
+            : (Number(printData.total_amount) || subtotalAmount);
+
         wsData.push([]);
         wsData.push([
-            '', '', '', '', '', 
-            { v: 'Total Amount:', s: footerStyle }, 
-            { v: printData.total_amount || 0, s: { ...footerStyle, alignment: { horizontal: "right" } } }
+            '', '', '', '', '',
+            { v: 'Subtotal:', s: footerStyle },
+            { v: subtotalAmount, s: { ...footerStyle, alignment: { horizontal: "right" } } }
+        ]);
+        if (isGstQuotation) {
+            wsData.push([
+                '', '', '', '', '',
+                { v: 'GST 18%:', s: footerStyle },
+                { v: taxAmount, s: { ...footerStyle, alignment: { horizontal: "right" } } }
+            ]);
+        }
+        wsData.push([
+            '', '', '', '', '',
+            { v: 'Grand Total:', s: footerStyle },
+            { v: grandTotal, s: { ...footerStyle, alignment: { horizontal: "right" } } }
         ]);
 
         const ws = XLSX.utils.aoa_to_sheet(wsData);
